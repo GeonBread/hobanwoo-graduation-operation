@@ -37,7 +37,7 @@ export function Chapter3BossBattle({launch={},power=1,onComplete,onExit,storyPau
  },[storyPaused]);
  useEffect(()=>{
   const e=new Engine(canvas.current!,patterns),a=new EncounterAudio();engine.current=e;audio.current=a;
-  const state=useAppStore.getState();e.nativeWeapon={style:state.shipStyle,color:state.shipColor,power:initial.current.power,shotIndex:0};e.hostPauseDialog=true;
+  const state=useAppStore.getState();e.nativeWeapon={style:"science",color:state.shipColor,power:initial.current.power,shotIndex:0,specialWeaponRemaining:0};e.hostPauseDialog=true;
   e.playStorySound=k=>{a.enabled=useAppStore.getState().settings.sfxVolume>0;a.play(k);};e.onItemPickup=()=>sfx.powerup();e.notify=()=>refresh(x=>x+1);
   e.startEncounter(initial.current.launch.phase===2);if(initial.current.launch.tests)e.paused=true;
   void document.fonts.load('400 52px "Degreeon Black Han"');

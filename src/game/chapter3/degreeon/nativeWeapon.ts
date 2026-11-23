@@ -6,8 +6,8 @@ import {renderPlayerBulletByStyle} from '../../render/playerBulletRenderer';
 import type {Bullet,PlayerWeaponStyle} from '../../entities';
 import type {Engine} from './engine';
 import type {Shot,Vec} from './core';
-export type NativeWeapon={style:PlayerWeaponStyle;color:string;power:number;shotIndex:number};
-export const freshNativeWeapon=():NativeWeapon=>({style:'science',color:'blue',power:1,shotIndex:0});
+export type NativeWeapon={style:PlayerWeaponStyle;color:string;power:number;shotIndex:number;specialWeaponRemaining?:number};
+export const freshNativeWeapon=():NativeWeapon=>({style:'science',color:'blue',power:1,shotIndex:0,specialWeaponRemaining:0});
 type NativeTarget={active:boolean;x:number;y:number;width:number;height:number};
 const exileTargets=new WeakMap<Engine,{clock:number;source:Engine['advanced']['exile']['enemies'];count:number;targets:NativeTarget[]}>();
 function targetsFor(e:Engine,outside:boolean,menu:boolean):NativeTarget[]{
@@ -24,7 +24,7 @@ function runtime(e:Engine,p:Vec,bullets:Bullet[]=[],needsTargets=false){
  const size=48;
  const outside=e.pattern.id==='exile'&&e.advanced.exile.detached;
  const menu=e.pattern.id.startsWith('menu-deception');
- const r:any={player:{x:p.x-size/2,y:p.y-size/2,width:size,height:size,powerLevel:e.nativeWeapon.power,weaponStyle:e.nativeWeapon.style,color:e.nativeWeapon.color},bullets,playerWeaponShotIndex:e.nativeWeapon.shotIndex,enemies:needsTargets?targetsFor(e,outside,menu):[],bossEntity:{active:!outside&&!menu&&!e.storyInputLocked&&e.bossVisibility>.1&&e.flightPresence.opacity>.1,x:e.boss.x-52,y:e.boss.y-52,width:104,height:104}};
+ const r:any={player:{x:p.x-size/2,y:p.y-size/2,width:size,height:size,powerLevel:e.nativeWeapon.power,weaponStyle:e.nativeWeapon.style,specialWeaponRemaining:e.nativeWeapon.specialWeaponRemaining,color:e.nativeWeapon.color},bullets,playerWeaponShotIndex:e.nativeWeapon.shotIndex,enemies:needsTargets?targetsFor(e,outside,menu):[],bossEntity:{active:!outside&&!menu&&!e.storyInputLocked&&e.bossVisibility>.1&&e.flightPresence.opacity>.1,x:e.boss.x-52,y:e.boss.y-52,width:104,height:104}};
  r.addPlayerBlt=(...args:any[])=>addPlayerBulletEntitySystem(r,...args as [number,number,number,number,number,number,string,number,any]);
  return r;
 }

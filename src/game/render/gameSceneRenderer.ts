@@ -1,3 +1,5 @@
+import { renderSpecialWeaponStatus } from "./weaponVisuals";
+import { effectiveWeaponStyle } from "../player/playerSpecialWeaponSystem";
 import {renderPlayerBulletByStyle} from "./playerBulletRenderer";
 /**
  * 게임 전투 장면 렌더러
@@ -52,7 +54,7 @@ const PLAYER_STYLE_PALETTE: Record<PlayerWeaponStyle, PlayerStylePalette> = {
 };
 
 function getRuntimePlayerStyle(engine: GameSceneRenderEngine): PlayerWeaponStyle {
-  return engine.player?.weaponStyle ?? "science";
+  return effectiveWeaponStyle(engine.player ?? {});
 }
 
 const HOBANU_PLAYER_IMAGE = new Image();
@@ -153,7 +155,10 @@ function renderMascotPlayerByStyle(engine: GameSceneRenderEngine): void {
  */
 export function renderGameSceneSystem(engine: GameSceneRenderEngine): void {
 
-    if (renderChapter1BossFullSceneSystem(engine)) return;
+    if (renderChapter1BossFullSceneSystem(engine)) {
+      renderSpecialWeaponStatus(engine);
+      return;
+    }
 
     engine.ctx.save();
     if (engine.screenShakeIntensity > 0) {
@@ -1452,6 +1457,7 @@ export function renderGameSceneSystem(engine: GameSceneRenderEngine): void {
     // Powerups - 굵은 외곽선과 단순한 실루엣을 사용하는 챕터 공통 아이콘
     engine.powerups.forEach((p) => {
       if (!p.active) return;
+      if (HobanwooWeaponVisuals.pickup(engine.ctx, p.type, p.x + p.width / 2, p.y + p.height / 2, performance.now() / 1000)) return;
       const ctx = engine.ctx;
       const cx = p.x + p.width / 2;
       const cy = p.y + p.height / 2;
@@ -1668,6 +1674,7 @@ export function renderGameSceneSystem(engine: GameSceneRenderEngine): void {
 
     renderChapter2WaveHudSystem(engine);
     renderChapter1WaveHudSystem(engine);
+    renderSpecialWeaponStatus(engine);
     engine.renderBossClearOverlay();
     engine.ctx.restore();
 

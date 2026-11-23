@@ -9,6 +9,7 @@ import { drawScrollingMapDown } from "../render/scrollingMap";
 import { getCombatParallax } from "../render/combatParallax";
 import { sfx } from "../AudioSystem";
 import { spawnChapter1EnemyHitEffectSystem } from "../chapter1/chapter1WaveImpactSystem";
+import { rollWeaponPickup } from "../player/playerSpecialWeaponSystem";
 import { PowerUp } from "../entities";
 
 export type Chapter2WaveEnemyType =
@@ -4390,7 +4391,7 @@ function destroyEnemy(enemy) {
         pickup.x=enemy.x*virtualScaleX(activeEngine)-8;
         pickup.y=enemy.y*virtualScaleY(activeEngine)-8;
         pickup.width=16;pickup.height=16;pickup.vy=120;
-        pickup.type=Math.random()<0.34?'heal':'power';
+        pickup.type=rollWeaponPickup();
         activeEngine.powerups.push(pickup);
     }
     if (wasLastSupport) {

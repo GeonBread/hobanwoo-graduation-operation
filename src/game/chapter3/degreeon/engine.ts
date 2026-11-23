@@ -150,7 +150,7 @@ export class Engine {
     if(this.encounter.enabled)leaveEncounter(this,false);
     this.index=i;this.restart();
   }
-  restart(){if(this.encounter.preview){startStoryPreview(this,this.encounter.preview);return;}if(this.encounter.enabled){startEncounter(this,this.encounter.practice);return;}this.paused=false;this.keys.clear();this.bombCooldown=0;this.shotTimer=0;this.seed=314159;this.miss=0;this.missTimer=0;this.pendingBombard=false;this.hits=0;this.deaths=0;this.bossHits=0;this.effects=[];this.queuedIndex=null;this.begin(this.index,this.expert?2:0);this.log('현재 패턴 즉시 재시작 · LIFE 3 / BOMB 3');}
+  restart(){this.nativeWeapon.style='science';this.nativeWeapon.specialWeaponRemaining=0;if(this.encounter.preview){startStoryPreview(this,this.encounter.preview);return;}if(this.encounter.enabled){startEncounter(this,this.encounter.practice);return;}this.paused=false;this.keys.clear();this.bombCooldown=0;this.shotTimer=0;this.seed=314159;this.miss=0;this.missTimer=0;this.pendingBombard=false;this.hits=0;this.deaths=0;this.bossHits=0;this.effects=[];this.queuedIndex=null;this.begin(this.index,this.expert?2:0);this.log('현재 패턴 즉시 재시작 · LIFE 3 / BOMB 3');}
   next(){if(this.encounter.enabled)return;if(this.attackLocked)return;this.queuedIndex=this.index;this.queuedStage=(this.stage+1)%4;this.finish();}
   finish(){
     if(this.attackLocked)return;
@@ -378,6 +378,7 @@ export class Engine {
       if(this.dead<=0&&!this.gameOver&&distance(a,this.localPlayer())<(a.pickupRadius??a.r+PLAYER_HIT_RADIUS)){
         if(a.item==='life')this.hp=Math.min(MAX_HP,this.hp+a.value);
         else if(a.item==='bomb')this.bombs=Math.min(MAX_BOMBS,this.bombs+a.value);
+        else if(a.item==='humanities'||a.item==='arts'){this.nativeWeapon.style=a.item;this.nativeWeapon.specialWeaponRemaining=10;this.shotTimer=0;this.cloneShotTimers=[0,0];}
         else if(a.item==='energy')this.nativeWeapon.power=Math.min(5,this.nativeWeapon.power+a.value);
         this.fx(a,'ring',32,a.color,.4);this.onItemPickup();return false;
       }
@@ -515,7 +516,12 @@ export class Engine {
     this.player.y=confine(this.player.y,this.player.y+dy*scale,margin,CANVAS_H-margin);
   }
   step(dt:number){
-    if(this.paused)return;this.bossMapScroll+=dt*bossMapSpeed(this.bossMapStage);if(updateEncounter(this,dt)){this.clock+=dt;this.playerAnimClock+=dt;for(let i=0;i<3;i++)this.bodyAnimClocks[i]+=dt;
+    if(this.paused)return;
+    if(!this.gameOver&&this.dead<=0&&(!this.encounter.enabled||this.encounter.mode==='combat')){
+      this.nativeWeapon.specialWeaponRemaining=Math.max(0,(this.nativeWeapon.specialWeaponRemaining??0)-dt);
+      if(!this.nativeWeapon.specialWeaponRemaining)this.nativeWeapon.style='science';
+    }
+    this.bossMapScroll+=dt*bossMapSpeed(this.bossMapStage);if(updateEncounter(this,dt)){this.clock+=dt;this.playerAnimClock+=dt;for(let i=0;i<3;i++)this.bodyAnimClocks[i]+=dt;
       if(this.encounter.mode==='victory')this.moveVictoryPlayer(dt);
       return;}tickBridge(this,dt);if(this.encounter.enabled)updateBossSupportSchedule(this,dt);this.syncTimeZones();const playerDt=dt*this.localTime(this.localPlayer()),bossDt=dt*this.localTime(this.boss);this.playerAnimClock+=playerDt;for(const [i,b] of this.bodies().entries())this.bodyAnimClocks[this.bodies().length===3?i:1]+=dt*this.localTime(this.local(b));this.bossAnimClock+=bossDt;this.clock+=dt;this.phaseTime+=dt;this.cooldown=Math.max(0,this.cooldown-playerDt);this.bombCooldown=Math.max(0,this.bombCooldown-playerDt);this.damageFlash=Math.max(0,this.damageFlash-playerDt);this.laneCooldown-=playerDt;this.shake=Math.max(0,this.shake-dt);for(const z of this.advanced.zones)z.clock+=dt*z.scale;
     this.updateSmartBomb(dt);

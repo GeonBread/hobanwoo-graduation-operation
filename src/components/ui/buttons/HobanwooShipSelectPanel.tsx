@@ -23,7 +23,7 @@ const STYLE_OPTIONS: StyleOption[] = [
     title: "이과",
     english: "SCIENCE",
     subtitle: "정밀 · 분석형",
-    detail: "원자 · 공식 · 기어 계열 탄막",
+    detail: "기어 · 원자 궤도 · 회로형 수식",
     icon: "⚛",
   },
   {
@@ -31,7 +31,7 @@ const STYLE_OPTIONS: StyleOption[] = [
     title: "문과",
     english: "HUMANITIES",
     subtitle: "서사 · 기록형",
-    detail: "책 · 편지 · 말풍선 계열 탄막",
+    detail: "펼쳐진 책 · 한글 자모 · 말풍선",
     icon: "文",
   },
   {
@@ -39,7 +39,7 @@ const STYLE_OPTIONS: StyleOption[] = [
     title: "예체능",
     english: "ARTS",
     subtitle: "리듬 · 표현형",
-    detail: "팔레트 · 장구 · 볼 계열 탄막",
+    detail: "팔레트 · 장구 · 축구공 · 발광 음표 빔",
     icon: "★",
   },
 ];
@@ -56,13 +56,13 @@ export function HobanwooShipSelectPanel({ value, onChange, onClose }: HobanwooSh
         className="hobanwooShipSelectPanel"
         role="dialog"
         aria-modal="true"
-        aria-label="기체 선택"
+        aria-label="무기 안내"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="hobanwooShipSelectHeader">
           <div>
-            <div className="hobanwooShipSelectEyebrow">SHIP SELECT</div>
-            <h2>기체 선택 <span>(Ship Select)</span></h2>
+            <div className="hobanwooShipSelectEyebrow">WEAPONS</div>
+            <h2>무기 안내 <span>(Weapons)</span></h2>
           </div>
           <button type="button" onClick={close} className="hobanwooShipSelectClose">
             닫기 <span>(Close)</span>
@@ -70,33 +70,28 @@ export function HobanwooShipSelectPanel({ value, onChange, onClose }: HobanwooSh
         </div>
 
         <p className="hobanwooShipSelectDescription">
-          전공 계열에 따라 기체의 분위기와 1~5단계 탄 디자인이 달라집니다.
+          기본 무기는 이과탄입니다. 문과탄·예체능탄 아이템을 획득하면 해당 특수탄이 10초간 LV5로 적용됩니다.
         </p>
 
         <div className="hobanwooShipStyleGrid">
           {STYLE_OPTIONS.map((option) => (
-            <button
+            <div
               key={option.id}
-              type="button"
               className={[
                 "hobanwooShipStyleCard",
                 `style-${option.id}`,
-                value === option.id ? "selected" : "",
+                option.id === "science" ? "selected" : "",
               ].filter(Boolean).join(" ")}
-              onClick={() => {
-                sfx.uiClick();
-                onChange(option.id);
-              }}
-              aria-pressed={value === option.id}
+              aria-label={`${option.title}: ${option.id === "science" ? "기본 무기" : "아이템 획득 시 LV5, 10초"}`}
             >
               <span className="hobanwooShipStyleTopline">{option.english}</span>
               <span className="hobanwooShipStyleIcon">{option.icon}</span>
               <span className="hobanwooShipStyleTitle">{option.title}</span>
               <span className="hobanwooShipStyleSubtitle">{option.subtitle}</span>
               <span className="hobanwooShipStyleDetail">{option.detail}</span>
-              <span className="hobanwooShipStyleLevel">LV 1 → LV 5</span>
-              <span className="hobanwooShipStyleSelectedMark" aria-hidden="true">✓ 선택됨</span>
-            </button>
+              <span className="hobanwooShipStyleLevel">{option.id === "science" ? "기본 무기 · LV 1 → LV 5" : "아이템 획득 · LV 5 · 10초"}</span>
+              <span className="hobanwooShipStyleSelectedMark" aria-hidden="true">✓ 기본 무기</span>
+            </div>
           ))}
         </div>
       </section>

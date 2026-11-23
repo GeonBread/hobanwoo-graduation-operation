@@ -1,6 +1,7 @@
 /** Chapter 3 Degreeon support waves, mirroring Chapter 2 boss intervals/drop odds.
  * Only Chapter 3 projectile-firing monsters are selected: inspection eye and file carrier.
  * Physics use the existing local arena coordinates; background, boss cues and HUD are unchanged. */
+import { rollWeaponPickup } from '../../player/playerSpecialWeaponSystem';
 import type {Engine} from './engine';
 import type {WorldActor} from './core';
 
@@ -101,9 +102,9 @@ export function defeatBossSupport(e:Engine,a:WorldActor){
   a.hp=0;
   e.fx(a,'burst',35,a.color,.48);
   if(e.random()>=BOSS_SUPPORT_DROP_CHANCE)return;
-  const heal=e.random()<BOSS_SUPPORT_HEAL_CHANCE;
+  const type=rollWeaponPickup(false,e.random()),heal=type==='heal';
   e.addItem({x:a.x,y:a.y,vx:0,vy:120,r:11,age:0,life:16,hp:1,
-    item:heal?'life':'energy',value:1,pickupRadius:78,
+    item:heal?'life':type==='power'?'energy':type as 'humanities'|'arts',value:1,pickupRadius:78,
     color:heal?'#4ade80':'#38bdf8'});
   e.log(`지원몹 아이템 드롭 · ${heal?'LIFE':'POWER'}`);
 }

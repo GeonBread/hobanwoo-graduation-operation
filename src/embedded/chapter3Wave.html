@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko" class="hobanwoo-embedded-wave">
 <head>
+<script src="/assets/runtime/playerWeaponVisuals.js"></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Chapter 3 General Monster Wave Simulator</title>
@@ -520,7 +521,7 @@ let purificationWaveProgress069=0;
 let paused=false,lastHudEmitAt=0;
 let enemies=[], bullets=[], playerBullets=[], effects=[], links=[], tractorPairs=[], boomerangs=[], powerups=[];
 const keys={};
-const player={x:W/2,y:820,r:5,bodyHalf:24,speed:480,hp:3,maxHp:3,bombs:3,powerLevel:INITIAL_POWER_LEVEL,hitTimer:0,fire:0,drag:false,dead:false,respawnTimer:0};
+const player={x:W/2,y:820,r:5,bodyHalf:24,speed:480,hp:3,maxHp:3,bombs:3,powerLevel:INITIAL_POWER_LEVEL,weaponStyle:'science',specialWeaponRemaining:0,hitTimer:0,fire:0,drag:false,dead:false,respawnTimer:0};
 let bombActive=false,bombRadius=0,bombOriginX=W/2,bombOriginY=H-140,bombMaxRadius=Math.hypot(W,H)+80,waveRunCompleteSent=false,waveFailureSent=false,gameOver=false,mapScroll=0;
 let finalPurification={active:false,t:0,originX:W/2,originY:H-140,sent:false,hidden:false,overlayDone:false};
 
@@ -1638,7 +1639,7 @@ function updateSurvivalWave(dt){
  updateSurvivalBeamDamage();
 }
 
-function resetPlayerRun(){player.x=W/2;player.y=H-140;player.hp=player.maxHp;player.bombs=3;player.powerLevel=INITIAL_POWER_LEVEL;player.hitTimer=0;player.fire=0;player.drag=false;player.dead=false;player.respawnTimer=0;bombActive=false;bombRadius=0;bombOriginX=W/2;bombOriginY=H-140;bombMaxRadius=Math.hypot(W,H)+80;gameOver=false;waveFailureSent=false;waveRunCompleteSent=false;finalPurification={active:false,t:0,originX:W/2,originY:H-140,sent:false,hidden:false,overlayDone:false};if(chapter1PurificationOverlay070){chapter1PurificationOverlay070.classList.remove('is-active');chapter1PurificationOverlay070.style.display='none';}}
+function resetPlayerRun(){player.x=W/2;player.y=H-140;player.hp=player.maxHp;player.bombs=3;player.powerLevel=INITIAL_POWER_LEVEL;player.weaponStyle='science';player.specialWeaponRemaining=0;player.hitTimer=0;player.fire=0;player.drag=false;player.dead=false;player.respawnTimer=0;bombActive=false;bombRadius=0;bombOriginX=W/2;bombOriginY=H-140;bombMaxRadius=Math.hypot(W,H)+80;gameOver=false;waveFailureSent=false;waveRunCompleteSent=false;finalPurification={active:false,t:0,originX:W/2,originY:H-140,sent:false,hidden:false,overlayDone:false};if(chapter1PurificationOverlay070){chapter1PurificationOverlay070.classList.remove('is-active');chapter1PurificationOverlay070.style.display='none';}}
 // Auto-advancing a wave does not erase the previous wave's enemy projectiles.
 // Manual wave jumps and fresh runs still reset them normally.
 function startWave(i,resetRun=false,carryEnemyProjectiles=false){
@@ -1745,9 +1746,10 @@ function splitEnemy(e){
   spawned.push(child);
  }
 }
-function maybeDropPowerUp(e){if(!EMBEDDED||e.attackable===false||Math.random()>=.12)return;powerups.push({x:e.x,y:e.y,r:11,vy:120,type:Math.random()<.30?'heal':'power',t:0});}
+function maybeDropPowerUp(e){if(!EMBEDDED||e.attackable===false||Math.random()>=.12)return;powerups.push({x:e.x,y:e.y,r:11,vy:120,type:rollSpecialPickup(),t:0});}
 function killEnemy(e,rewardDrop=false,playDestroySfx=false){if(e.dead)return;if(waves[waveIndex]?.special==='grandFinaleMixed'&&e.grandBatch!=null&&!e.grandDefeatCounted){e.grandDefeatCounted=true;specialState.grandBatchDefeated=specialState.grandBatchDefeated||{};specialState.grandBatchDefeated[e.grandBatch]=(specialState.grandBatchDefeated[e.grandBatch]||0)+1;}e.dead=true;if(playDestroySfx)emitWave('sfx-enemy-explode');if(rewardDrop)maybeDropPowerUp(e);spawnChapter2EnemyDeath072(e);if(e.type==='splitter')splitEnemy(e);if(e.type==='tractor')rebuildPairs();if(e.type==='snake')compactSnakeFormation();}
 
+function rollSpecialPickup(){const n=Math.random();return n<.34?'heal':n<.736?'power':n<.868?'humanities':'arts';}
 const PLAYER_BULLET_SPEED_MULT=1.16;
 function addSciencePlayerBullet(kind,x,y,size,vxFrame,vyFrame,damage){
  const sprite=kind==='atom'?1:kind==='formula'?2:0;
@@ -1757,7 +1759,7 @@ function addSciencePlayerBullet(kind,x,y,size,vxFrame,vyFrame,damage){
   vy:(vyFrame||-19)*60*PLAYER_BULLET_SPEED_MULT,
   r:Math.max(3.5,size*.27),
   visualSize:size,
-  kind,
+  kind,playerBulletLabel:kind==='letter'?(x<player.x?'ㄱ':'ㅁ'):kind==='speech'?(x<player.x?'?':'!'):'',style:player.specialWeaponRemaining>0?player.weaponStyle:'science',
   sprite,
   life:2.4,
   damage
@@ -1766,6 +1768,16 @@ function addSciencePlayerBullet(kind,x,y,size,vxFrame,vyFrame,damage){
 function spawnPlayerVolley(){
  emitWave('sfx-player-shoot');
  const lv=clamp(player.powerLevel,1,5),x=player.x,y=player.y-(player.bodyHalf||24);
+ if(player.specialWeaponRemaining>0){
+  if(player.weaponStyle==='humanities'){
+   [-132,-96,-60,-22,22,60,96,132].forEach((dx,i)=>addSciencePlayerBullet(['letter','book','speech','book','speech','book','letter','speech'][i],x+dx,y+Math.abs(dx)*.04,18,dx/40,-16.3,8.5));
+  }else{
+   [-44,-18,18,44].forEach((dx,i)=>addSciencePlayerBullet(['palette','janggu','ball','whistle'][i],x+dx,y+10,19,dx/70,-14.3,8.5));
+   const targets=enemies.filter(e=>!e.dead&&e.attackable!==false).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).slice(0,2);
+   playerBullets.push({x,y,vx:0,vy:0,kind:'musicBeam',style:'arts',life:.26,r:0,damage:18.7,targets,hitDone:false});
+  }
+  return;
+ }
  const baseVy=-18.4-lv*.62;
  const damage=[18,13,11,9.5,8.5][lv-1];
  if(lv===1){
@@ -1790,10 +1802,11 @@ function spawnPlayerVolley(){
   addSciencePlayerBullet('atom',x+56,y+22,18,.24,-19.3,damage);
  }
 }
-function chapter1ScienceFireInterval(){return Math.max(.034,(58-clamp(player.powerLevel,1,5)*4)/1000);}
-function chapter1ScienceCanShootNow(){return (performance.now()%1200)<1000;}
+function chapter1ScienceFireInterval(){if(player.specialWeaponRemaining>0)return player.weaponStyle==='humanities'?.08:.185;return Math.max(.034,(58-clamp(player.powerLevel,1,5)*4)/1000);}
+function chapter1ScienceCanShootNow(){if(player.specialWeaponRemaining>0)return true;return (performance.now()%1200)<1000;}
 function updatePlayer(dt){
  if(gameOver)return;
+ if(!player.dead&&playerFireEnabled&&!finalPurification.active){player.specialWeaponRemaining=Math.max(0,player.specialWeaponRemaining-dt);if(!player.specialWeaponRemaining)player.weaponStyle='science';}
  if(player.dead){
   player.respawnTimer-=dt;
   if(player.respawnTimer<=0){
@@ -2193,7 +2206,7 @@ function checkEnemyBodyCollision074(){
 }
 function updatePowerUps(dt){
  for(const p of powerups){p.t+=dt;p.y+=p.vy*dt;if(!player.dead&&Math.hypot(player.x-p.x,player.y-p.y)<78){
-  p.collected=true;emitWave('sfx-powerup');if(p.type==='power')player.powerLevel=Math.min(5,player.powerLevel+1);else player.hp=Math.min(player.maxHp,player.hp+1);
+  p.collected=true;emitWave('sfx-powerup');if(p.type==='humanities'||p.type==='arts'){player.weaponStyle=p.type;player.specialWeaponRemaining=10;player.fire=0;}else if(p.type==='power')player.powerLevel=Math.min(5,player.powerLevel+1);else player.hp=Math.min(player.maxHp,player.hp+1);
   addEffect({kind:'ring',x:p.x,y:p.y,life:.32,color:p.type==='power'?'#38bdf8':'#4ade80'});
  }}
  powerups=powerups.filter(p=>!p.collected&&p.y<H+40);
@@ -2243,7 +2256,17 @@ function updateBullets(dt){for(const b of bullets){
  }
  // Old enemy shots from earlier waves survive until actually outside the screen.
  bullets=bullets.filter(b=>(b.carryAcrossWaves||b.life>0)&&b.x>-80&&b.x<W+80&&b.y>-80&&b.y<H+80);
- for(const b of playerBullets){b.x+=(b.vx||0)*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of enemies){if(e.dead||e.attackable===false)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){e.hp-=b.damage??18;e.hitFlash=1;e.hurtPulse=.22;b.life=0;emitWave('sfx-enemy-hit');spawnChapter1LikeEnemyHit(b.x,b.y);if(e.hp<=0)killEnemy(e,true,true);break;}}}playerBullets=playerBullets.filter(b=>b.life>0&&b.y>-40&&b.x>-40&&b.x<W+40);
+ for(const b of playerBullets){
+  if(b.kind==='musicBeam'){
+   b.life-=dt;
+   if(!b.hitDone){b.hitDone=true;for(const e of b.targets){if(e.dead)continue;e.hp-=b.damage;e.hitFlash=1;e.hurtPulse=.22;emitWave('sfx-enemy-hit');spawnChapter1LikeEnemyHit(e.x,e.y);if(e.hp<=0)killEnemy(e,true,true);}}
+   continue;
+  }
+  if(b.style==='arts'){
+   const target=enemies.filter(e=>!e.dead&&e.attackable!==false).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y))[0];
+   if(target){const d=Math.hypot(target.x-b.x,target.y-b.y)||1,speed=Math.max(630,Math.hypot(b.vx,b.vy)),t=1-Math.exp(-4*dt);b.vx+=(speed*(target.x-b.x)/d-b.vx)*t;b.vy+=(speed*(target.y-b.y)/d-b.vy)*t;}
+  }
+  b.x+=(b.vx||0)*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of enemies){if(e.dead||e.attackable===false)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){e.hp-=b.damage??18;e.hitFlash=1;e.hurtPulse=.22;b.life=0;emitWave('sfx-enemy-hit');spawnChapter1LikeEnemyHit(b.x,b.y);if(e.hp<=0)killEnemy(e,true,true);break;}}}playerBullets=playerBullets.filter(b=>b.life>0&&b.y>-40&&b.x>-40&&b.x<W+40);
 }
 function damagePlayer(force=false){if(gameOver||player.dead)return;if(invincible&&!force)return;if(player.hitTimer>0&&!force)return;player.hp--;emitWave('sfx-player-hit');if(player.powerLevel>1)player.powerLevel--;player.dead=true;player.respawnTimer=.55;player.drag=false;addEffect({kind:'ring',x:player.x,y:player.y,life:.45,color:'#ffffff'});if(player.hp<=0&&EMBEDDED){/* failure is emitted after the short death beat */}}
 function updateSpecialWave(dt){
@@ -2783,20 +2806,18 @@ function drawBullets(){
   if(b.kind==='suicideShard'){drawSuicideShard094(b);continue;}
   drawChapter1CircleBullet076(b.x,b.y,b.r*BULLET_VISUAL_SCALE,b.color,glow);
  }
- // Chapter 1 exact science-shot boxes: gear/atom = 1.7x, formula = 3.8 x 1.85.
  for(const b of playerBullets){
-  const path=PLAYER_SHOT_SPRITES[b.sprite??0]||PLAYER_SHOT_SPRITES[0],size=b.visualSize||22;
-  const rot=b.kind==='gear'?(performance.now()*.010):b.kind==='atom'?(performance.now()*.004):0;
-  const w=b.kind==='formula'?size*3.8:size*1.7;
-  const h=b.kind==='formula'?size*1.85:size*1.7;
-  if(!drawSprite(path,b.x,b.y,Math.max(9,w),Math.max(9,h),rot,1,{color:b.kind==='atom'?'#ffff9b':'#8be9ff',blur:9})){
-   ctx.save();ctx.shadowColor='#8be9ff';ctx.shadowBlur=9;ctx.fillStyle='#d5f2ff';ctx.fillRect(b.x-3,b.y-14,6,24);ctx.restore();
-  }
+  if(b.kind==='musicBeam'){
+   const targets=b.targets.length?b.targets:[{x:player.x,y:0}];
+   for(const t of targets)HobanwooWeaponVisuals.beam(ctx,player.x,player.y-(player.bodyHalf||24),t.x,t.y,performance.now()/1000,b.life/.26,{big:true,slot:b.targets.indexOf(t),phase:0});
+  }else HobanwooWeaponVisuals.projectile(ctx,b,b.x,b.y,performance.now()/1000);
  }
 }
+
 function drawPowerUps(){
  for(const p of powerups){
   const cx=p.x,cy=p.y;
+  if(HobanwooWeaponVisuals.pickup(ctx,p.type,cx,cy,performance.now()/1000))continue;
   const pulse=1+Math.sin(performance.now()*.01+cx)*.055;
   ctx.save();
   ctx.translate(cx,cy);
@@ -2978,7 +2999,7 @@ function drawChapter1PurificationHud069(){
 }
 
 function drawFinalPurification(){}
-function render(){syncAttackDisabledStatus073(false);ctx.save();if(chapter2DeathShake072>.2)ctx.translate(rand(-chapter2DeathShake072,chapter2DeathShake072),rand(-chapter2DeathShake072,chapter2DeathShake072));drawBG();drawHazards();for(const e of enemies)drawEnemy(e);drawBullets();drawPowerUps();drawCombatFrame();drawPlayer();drawFinalPurification();drawEffects();drawBomb();ctx.restore();drawChapter1PurificationHud069();
+function render(){syncAttackDisabledStatus073(false);ctx.save();if(chapter2DeathShake072>.2)ctx.translate(rand(-chapter2DeathShake072,chapter2DeathShake072),rand(-chapter2DeathShake072,chapter2DeathShake072));drawBG();drawHazards();for(const e of enemies)drawEnemy(e);drawBullets();drawPowerUps();drawCombatFrame();drawPlayer();drawFinalPurification();drawEffects();drawBomb();ctx.restore();drawChapter1PurificationHud069();HobanwooWeaponVisuals.status(ctx,player.weaponStyle,player.specialWeaponRemaining,16,H-65);
  renderEmbeddedLifeHud066();
  const hearts=Array.from({length:player.maxHp},(_,i)=>i<player.hp?'♥':'♡').join(' '),bombs=Array.from({length:3},(_,i)=>i<player.bombs?'◆':'◇').join(' ');
  hudLeft.innerHTML=`<b>${waves[waveIndex].title}</b><br>${EMBEDDED?`WAVE ${waveIndex+1} / ${waves.length}`:waves[waveIndex].desc}`;

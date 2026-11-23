@@ -201,7 +201,7 @@ export function HobanwooMainMenu({
           />
           <MainMenuArtButton
             src="/assets/common/ui/buttons/main_menu_ship_select_v11.png"
-            label="기체 선택"
+            label="무기 안내"
             tone="ship"
             disabled={!menuOpen}
             onClick={onShipSelect}

@@ -5,6 +5,7 @@
  * 피격 판정, 보스 부위 데미지, 몬스터 사망 보상, 파워업 획득 효과를 수정할 때 이 파일을 수정한다.
  */
 
+import { activateSpecialWeapon, rollWeaponPickup } from "../player/playerSpecialWeaponSystem";
 import { Bullet, PowerUp } from "../entities";
 import { sfx } from "../AudioSystem";
 import { getHobanwooEnemyBulletHitRadiusSystem } from "../data/hobanwooEnemyBulletVisualCatalog";
@@ -356,11 +357,7 @@ engine.bullets.forEach((b) => {
             pu.vy = 120;
             const typeRoll = Math.random();
             const allowSatellite = engine.stage !== 1 && engine.stage !== 2;
-            pu.type = allowSatellite && typeRoll < 0.18
-              ? "satellite"
-              : typeRoll < (allowSatellite ? 0.42 : 0.34)
-                ? "heal"
-                : "power";
+            pu.type = rollWeaponPickup(allowSatellite, typeRoll);
             engine.powerups.push(pu);
           }
         }
@@ -409,7 +406,11 @@ engine.powerups.forEach((p) => {
   if (p.active && engine.intersects(virtualPlayer, p)) {
     p.active = false;
     sfx.powerup();
-    if (p.type === "power") {
+    if (p.type === "humanities" || p.type === "arts") {
+      activateSpecialWeapon(engine.player, p.type);
+      engine.player.lastShot = 1;
+      engine.spawnExplosion(p.x + p.width / 2, p.y + p.height / 2, p.type === "humanities" ? "#ffd166" : "#f472d0", 20);
+    } else if (p.type === "power") {
       if (engine.player.powerLevel >= 5) {
         engine.awardScore(1000); // Bonus points for full weapon
         engine.spawnExplosion(

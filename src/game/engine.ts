@@ -358,7 +358,8 @@ export class GameEngine implements GameEngineRuntimeContext {
   start(color: ShipColor, mode: GameMode = "arcade", style: ShipStyle = "science") {
     this.backgroundTime=0;
     initializeGameStartStateSystem(this, color, mode);
-    this.player.weaponStyle = style;
+    this.player.weaponStyle = "science";
+    this.player.specialWeaponRemaining = 0;
 
     this.lastTime = performance.now();
     this.reqId = requestAnimationFrame((t) => this.loop(t));

@@ -11,6 +11,7 @@
  * - 예체능: 레벨과 상관없이 고정된 느린 발사 주기
  */
 
+import { effectiveWeaponStyle, effectiveWeaponLevel, tickSpecialWeapon } from "./playerSpecialWeaponSystem";
 import { Bullet } from "../entities";
 import { sfx } from "../AudioSystem";
 import { CHAPTER1_STORY_PLAYER_MOVE_SPEED } from "../chapter1/chapter1WaveVisualTuning";
@@ -24,10 +25,10 @@ const DEFAULT_PLAYER_FIRE_INTERVAL = 0.075;
 type PlayerRuntime = any;
 
 export function getHobanuPlayerFireInterval(engine: PlayerRuntime): number {
-  const level = Math.max(1, Math.min(5, engine.player?.powerLevel ?? 1));
-  const style = engine.player?.weaponStyle ?? "science";
+  const level = effectiveWeaponLevel(engine.player ?? {});
+  const style = effectiveWeaponStyle(engine.player ?? {});
 
-  if (engine.player?.color === "vanguard") {
+  if (engine.player?.color === "vanguard" && style === "science") {
     return DEFAULT_PLAYER_FIRE_INTERVAL;
   }
 
@@ -52,9 +53,9 @@ export function getHobanuPlayerFireInterval(engine: PlayerRuntime): number {
 export function canHobanuPlayerShootNow(engine: PlayerRuntime): boolean {
   // Chapter 2 보스전도 Chapter 1과 동일한 전공별 발사 리듬을 사용합니다.
   // 패턴 전환 중에도 입력/탄 생성 자체는 계속 처리하되, science의 1.0초 연사 + 0.2초 휴식은 유지합니다.
-  const style = engine.player?.weaponStyle ?? "science";
+  const style = effectiveWeaponStyle(engine.player ?? {});
 
-  if (engine.player?.color === "vanguard") {
+  if (engine.player?.color === "vanguard" && style === "science") {
     return true;
   }
 
@@ -72,6 +73,7 @@ export function canHobanuPlayerShootNow(engine: PlayerRuntime): boolean {
  * 이 함수는 플레이어 객체와 탄환 배열, 폭탄 입력 상태를 직접 갱신한다.
  */
 export function updatePlayerMovementRespawnAndSatelliteSystem(engine: PlayerRuntime, dt: number) {
+  if (!engine.player.isDead && !engine.storyPurificationExitActive && !engine.storyPlayerHidden && engine.state === "PLAYING") tickSpecialWeapon(engine.player, dt);
   engine.playerDamageFlashTimer = Math.max(0, (engine.playerDamageFlashTimer || 0) - dt);
 
   if (engine.canvas.width > 100 && engine.canvas.height > 100) {

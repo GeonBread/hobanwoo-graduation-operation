@@ -37,6 +37,7 @@ export type HobanuPlayerBulletTrailPoint = {
 export class Player extends Entity {
   color: ShipColor = "blue";
   weaponStyle: PlayerWeaponStyle = "science";
+  specialWeaponRemaining: number = 0; // gameplay seconds; base powerLevel is independent
   powerLevel: number = 1; // 1 ~ 5
   invulnTimer: number = 0;
   lastShot: number = 0;
@@ -250,7 +251,7 @@ export class Particle extends Entity {
 }
 
 export class PowerUp extends Entity {
-  type: "power" | "heal" | "satellite" = "power";
+  type: "power" | "heal" | "satellite" | "humanities" | "arts" = "power";
 }
 
 export interface SpaceObject {

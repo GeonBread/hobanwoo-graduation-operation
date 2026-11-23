@@ -1,3 +1,4 @@
+import "../render/weaponVisuals";
 /**
  * 챕터 1 보스 장면 렌더러입니다.
  *
@@ -14,23 +15,8 @@ import { getChapter1BossViewportProjection } from "./chapter1BossViewportProject
 
 const PLAYER_IMAGE = new Image();
 PLAYER_IMAGE.src = "/assets/common/player/hobanu_player.png";
-const PLAYER_BULLET_BASE = "/assets/common/player/bullets/";
-const PLAYER_BULLET_CACHE = new Map<string, HTMLImageElement>();
-
 function runtimeOf(engine: any) {
   return engine.chapter1Boss?.active ? engine.chapter1Boss : null;
-}
-
-function bulletImage(sprite: string | undefined): HTMLImageElement | null {
-  if (!sprite) return null;
-  const src = `${PLAYER_BULLET_BASE}${sprite}`;
-  let image = PLAYER_BULLET_CACHE.get(src);
-  if (!image) {
-    image = new Image();
-    image.src = src;
-    PLAYER_BULLET_CACHE.set(src, image);
-  }
-  return image;
 }
 
 function drawCurrentPlayer(engine: any, ctx: CanvasRenderingContext2D): void {
@@ -99,27 +85,7 @@ function drawPlayerBullet(ctx: CanvasRenderingContext2D, bullet: Bullet): void {
   if (!bullet.active || bullet.isEnemy || bullet.playerBulletKind === "musicBeam") return;
   const cx = bullet.x + bullet.width / 2;
   const cy = bullet.y + bullet.height / 2;
-  const width = Math.max(9, bullet.width);
-  const height = Math.max(9, bullet.height);
-  const image = bulletImage(bullet.playerBulletSprite);
-  ctx.save();
-  ctx.translate(cx, cy);
-  const fixedKinds = new Set(["formula", "speech", "book", "letter"]);
-  const angle = fixedKinds.has(bullet.playerBulletKind ?? "")
-    ? (bullet.playerBulletRotation ?? 0)
-    : (bullet.playerBulletRotation ?? Math.atan2(bullet.vy, bullet.vx) + Math.PI / 2);
-  ctx.rotate(angle);
-  ctx.shadowColor = bullet.color || "#fff";
-  ctx.shadowBlur = 9;
-  if (image?.complete && image.naturalWidth > 0) {
-    ctx.drawImage(image, -width / 2, -height / 2, width, height);
-  } else {
-    ctx.fillStyle = bullet.color || "#fff";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, width / 2, height / 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+  HobanwooWeaponVisuals.projectile(ctx, bullet, cx, cy, performance.now() / 1000);
 }
 
 function drawMusicBeam(engine: any, ctx: CanvasRenderingContext2D, bullet: Bullet): void {
@@ -132,29 +98,7 @@ function drawMusicBeam(engine: any, ctx: CanvasRenderingContext2D, bullet: Bulle
   const hit = core.getBossHitArea();
   const targetX = projection.offsetX + hit.x * projection.scale;
   const targetY = projection.offsetY + hit.y * projection.scale;
-  const phase = bullet.playerBeamPhase ?? 0;
-  const amp = bullet.playerBeamAmp ?? 13;
-  const points: Array<{ x: number; y: number }> = [];
-  for (let index = 0; index <= 18; index += 1) {
-    const t = index / 18;
-    const envelope = Math.sin(t * Math.PI);
-    points.push({
-      x: startX + (targetX - startX) * t + Math.sin(t * Math.PI * 3.8 + performance.now() * 0.018 + phase) * amp * envelope,
-      y: startY + (targetY - startY) * t,
-    });
-  }
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const [color, width] of [["#000", 14], [bullet.color || "#ff5fd2", 8], ["#fff", 2.5]] as const) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    for (let index = 1; index < points.length; index += 1) ctx.lineTo(points[index].x, points[index].y);
-    ctx.stroke();
-  }
-  ctx.restore();
+  HobanwooWeaponVisuals.beam(ctx, startX, startY, targetX, targetY, performance.now()/1000, Math.min(1,(bullet.playerBulletLife??.25)/.12), {big:!!bullet.playerBeamBig,phase:bullet.playerBeamPhase??0,amp:bullet.playerBeamAmp,color:bullet.color,thickness:bullet.playerBeamThickness,core:bullet.playerBeamCore,label:bullet.playerBulletLabel});
 }
 
 function drawBossSupportObjects(engine: any, ctx: CanvasRenderingContext2D): void {
@@ -171,6 +115,7 @@ function drawBossSupportObjects(engine: any, ctx: CanvasRenderingContext2D): voi
     if (!powerup.active) continue;
     const cx = powerup.x + powerup.width / 2;
     const cy = powerup.y + powerup.height / 2;
+    if (HobanwooWeaponVisuals.pickup(ctx, powerup.type, cx, cy, performance.now()/1000)) continue;
     const pulse = 1 + Math.sin(performance.now() * 0.01 + cx) * 0.055;
     ctx.save();
     ctx.translate(cx, cy);

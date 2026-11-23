@@ -1,14 +1,7 @@
-/**
- * 플레이어 무기 탄환 패턴 시스템
- *
- * 업로드된 `hobanu_bullet_design_demo_v26.html`의 탄 디자인/발사 패턴을 실제 게임에 맞게 이식한다.
- * 핵심 기준:
- * - 탄 외형은 `public/assets/common/player/bullets/*.png` 실제 이미지 파일을 사용한다.
- * - 이과/문과/예체능 계열별 발사 개수, 좌우 배치, 속도, 유도/빔 효과는 데모 v26의 spawnScience/spawnHumanities/spawnArts 흐름을 따른다.
- * - 기존 게임의 파워 레벨 1~5 구조는 그대로 유지한다.
- */
+/** Base science progression; timed humanities/arts pickups always fire at LV5. */
 
 import { Bullet, type HobanuPlayerBulletKind, type PlayerWeaponStyle } from "../entities";
+import { effectiveWeaponStyle, effectiveWeaponLevel } from "./playerSpecialWeaponSystem";
 import { sfx } from "../AudioSystem";
 
 const PLAYER_BULLET_SPEED_MULT = 1.16;
@@ -53,7 +46,7 @@ const SPRITE_BY_KIND: Record<Exclude<HobanuPlayerBulletKind, "musicBeam">, strin
 };
 
 function getPlayerWeaponStyle(engine: PlayerWeaponRuntime): PlayerWeaponStyle {
-  return engine.player?.weaponStyle ?? "science";
+  return effectiveWeaponStyle(engine.player ?? {});
 }
 
 function getBulletBox(kind: HobanuPlayerBulletKind, size: number): { w: number; h: number } {
@@ -87,7 +80,7 @@ function addStyledBullet(
     damage,
     {
       playerWeaponStyle: getPlayerWeaponStyle(engine),
-      playerWeaponLevel: Math.min(5, engine.player?.powerLevel ?? 1),
+      playerWeaponLevel: effectiveWeaponLevel(engine.player ?? {}),
       playerBulletKind: meta.kind,
       playerBulletSprite: meta.sprite,
       playerBulletLabel: meta.label ?? "",
@@ -154,9 +147,9 @@ export function firePlayerWeaponBulletPatternSystem(engine: PlayerWeaponRuntime)
   sfx.shoot();
   const bx = engine.player.x + engine.player.width / 2;
   const by = engine.player.y - 8;
-  const level = Math.min(5, engine.player.powerLevel);
+  const level = effectiveWeaponLevel(engine.player);
 
-  if (engine.player.color === "vanguard") {
+  if (engine.player.color === "vanguard" && getPlayerWeaponStyle(engine) === "science") {
     if (level === 1) {
       engine.addPlayerBlt(bx - 6, by - 4, 12, 28, 0, -1200, "#c084fc", 3.0);
     } else if (level === 2) {
@@ -286,7 +279,7 @@ export function addPlayerBulletEntitySystem(
   b.color = c;
   b.damage = dmg;
   b.playerWeaponStyle = getPlayerWeaponStyle(engine);
-  b.playerWeaponLevel = Math.min(5, engine.player?.powerLevel ?? 1);
+  b.playerWeaponLevel = effectiveWeaponLevel(engine.player ?? {});
   Object.assign(b, meta);
   engine.bullets.push(b);
 }

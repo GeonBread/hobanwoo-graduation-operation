@@ -1,3 +1,4 @@
+import "../../render/weaponVisuals";
 import {playerHoverPose} from './playerHover';
 import {drawFlightPresence} from './flightPresence';
 import {drawNativeShot} from './nativeWeapon';
@@ -33,7 +34,8 @@ function shield(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number){
   poly(c,[{x:x+w*.5,y},{x:x+w*.94,y:y+h*.18},{x:x+w*.86,y:y+h*.72},{x:x+w*.5,y:y+h},{x:x+w*.14,y:y+h*.72},{x:x+w*.06,y:y+h*.18}]);
 }
 /** Same LIFE and POWER shapes, black outlines and palette as Chapter 2 pickups. */
-export function drawChapter2Pickup(c:CanvasRenderingContext2D,item:{x:number;y:number;item:'life'|'energy'|'bomb'},clock:number){
+export function drawChapter2Pickup(c:CanvasRenderingContext2D,item:{x:number;y:number;item:'life'|'energy'|'bomb'|'humanities'|'arts'},clock:number){
+  if(HobanwooWeaponVisuals.pickup(c,item.item,item.x,item.y,clock))return;
     const pulse=1+Math.sin(clock*10+item.x)*.055;
     c.save();c.translate(item.x,item.y);c.scale(pulse,pulse);
     c.lineJoin='round';c.lineCap='round';
@@ -197,6 +199,8 @@ export function drawFlightGravityCue(e:Engine,c:CanvasRenderingContext2D){
  c.restore();
 }
 export function drawScene(e:Engine){
+  try {
+
   const c=e.ctx;c.clearRect(0,0,e.canvas.width,e.canvas.height);c.fillStyle='#080b17';c.fillRect(0,0,e.canvas.width,e.canvas.height);
   if(isMenuDeception(e)){
     drawMenuScene(e,c,p=>drawPlayer(e,c,p,false),()=>{const fw=e.fieldW,fh=e.fieldH;e.fieldW=CANVAS_W;e.fieldH=CANVAS_H;c.save();c.fillStyle='#080b17';c.fillRect(-CANVAS_CX,-CANVAS_CY,CANVAS_W,CANVAS_H);background(e,c);drawBoss(e,c,1);c.strokeStyle='#d3a2ed';c.lineWidth=3;c.strokeRect(-CANVAS_CX,-CANVAS_CY,CANVAS_W,CANVAS_H);c.restore();e.fieldW=fw;e.fieldH=fh;});
@@ -285,6 +289,8 @@ export function drawScene(e:Engine){
     const alpha=exileReturnBlackOpacity(e.advanced.exile.age);
     if(alpha>.001){c.save();c.fillStyle=`rgba(0,0,0,${alpha})`;c.fillRect(0,0,e.canvas.width,e.canvas.height);c.restore();}
   }
+  } finally {HobanwooWeaponVisuals.status(e.ctx,e.nativeWeapon.style,e.nativeWeapon.specialWeaponRemaining??0,14,e.canvas.height-62);}
+
 }
 
 function drawPetal(c:CanvasRenderingContext2D,h:Engine['hazards'][number]){
