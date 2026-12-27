@@ -778,13 +778,8 @@
   letter-spacing: .025em;
 }
 
-.chapter3FinalCreditSection.is-tools p,
-.chapter3FinalCreditSection.is-support p {
+.chapter3FinalCreditSection.is-tools p {
   font-size: clamp(21px, 1.8vw, 31px);
-}
-
-.chapter3FinalCreditSection.is-support .chapter3FinalCreditsSupportName {
-  margin-top: 22px;
 }
 
 .chapter3FinalCreditSection.is-rights {

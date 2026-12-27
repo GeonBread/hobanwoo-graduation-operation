@@ -24,7 +24,6 @@
     "noEmit": true
   },
   "exclude": [
-    "supabase",
     "node_modules",
     "dist"
   ],

@@ -1223,15 +1223,6 @@ export function Chapter3StoryExperience({ onExit, onComplete, resumeCheckpoint }
 
               <div className="chapter3FinalCreditsDivider" aria-hidden="true" />
 
-              <section className="chapter3FinalCreditSection is-support">
-                <small>SUPPORTED BY</small>
-                <h2>후원 · 지원</h2>
-                <p>경북대학교 기계공학부</p>
-                <p>Extreme Environment Transducer Laboratory</p>
-                <p>EETL</p>
-                <p className="chapter3FinalCreditsSupportName">정용록 교수님</p>
-              </section>
-
               <section className="chapter3FinalCreditSection is-rights">
                 <small>RIGHTS &amp; PERMISSIONS</small>
                 <h2>저작권 · 사용 허가</h2>

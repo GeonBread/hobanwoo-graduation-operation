@@ -41,7 +41,11 @@ export function Chapter3BossBattle({launch={},power=1,onComplete,onExit,storyPau
   e.playStorySound=k=>{a.enabled=useAppStore.getState().settings.sfxVolume>0;a.play(k);};e.onItemPickup=()=>sfx.powerup();e.notify=()=>refresh(x=>x+1);
   e.startEncounter(initial.current.launch.phase===2);if(initial.current.launch.tests)e.paused=true;
   void document.fonts.load('400 52px "Degreeon Black Han"');
-  const keyName=(v:KeyboardEvent)=>v.key.length===1?v.key.toLowerCase():v.key;
+  const keyName=(v:KeyboardEvent)=>{
+   // Keep physical combat keys stable when the Korean IME is active.
+   if (/^Key[WASDXBR]$/.test(v.code)) return v.code.slice(3).toLowerCase();
+   return v.key.length===1?v.key.toLowerCase():v.key;
+  };
   const down=(v:KeyboardEvent)=>{
    const k=keyName(v);if(['F6','F7','F8','Escape'].includes(k))v.preventDefault();
    if(k==='F7'&&!v.repeat){openTests(!testsRef.current);return;}

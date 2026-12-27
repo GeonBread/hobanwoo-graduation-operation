@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { GameMode, GameState, GameSettings, PlayerStats, ShipColor, ShipStyle } from './types';
-import { CompletedRunSummary } from './services/leaderboard';
+import { GameMode, GameState, GameSettings, ShipColor, ShipStyle } from './types';
 
 interface AppState {
   gameState: GameState;
@@ -20,23 +19,10 @@ interface AppState {
   
   settings: GameSettings;
   updateSettings: (settings: Partial<GameSettings>) => void;
-  
-  stats: PlayerStats;
-  updateStats: (stats: Partial<PlayerStats>) => void;
-
-  lastRun: CompletedRunSummary | null;
-  setLastRun: (run: CompletedRunSummary | null) => void;
 }
 
-const getInitialStats = (): PlayerStats => {
-  const saved = localStorage.getItem('retro_shooter_stats');
-  if (saved) {
-    try {
-      return JSON.parse(saved);
-    } catch (e) {}
-  }
-  return { highScore: 0, dailyChallengeCompleted: false, lastPlayed: Date.now() };
-};
+// 이전 버전의 개인 기록만 정리하고 설정과 스토리 진행도는 유지한다.
+localStorage.removeItem("retro_shooter_stats");
 
 const DEFAULT_SETTINGS: GameSettings = {
   bgmVolume: 0.5,
@@ -85,14 +71,4 @@ export const useAppStore = create<AppState>((set) => ({
     localStorage.setItem('retro_shooter_settings_v1', JSON.stringify(settings));
     return { settings };
   }),
-  
-  stats: getInitialStats(),
-  updateStats: (newStats) => set((state) => {
-    const stats = { ...state.stats, ...newStats };
-    localStorage.setItem('retro_shooter_stats', JSON.stringify(stats));
-    return { stats };
-  }),
-
-  lastRun: null,
-  setLastRun: (lastRun) => set({ lastRun })
 }));

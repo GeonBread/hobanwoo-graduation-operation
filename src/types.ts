@@ -1,4 +1,4 @@
-export type GameState = 'MENU' | 'STORY' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'STORY_RESULT' | 'CUTSCENE' | 'TUTORIAL' | 'CUSTOMIZE' | 'PROFILE' | 'LEADERBOARD';
+export type GameState = 'MENU' | 'STORY' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'STORY_RESULT' | 'CUTSCENE' | 'TUTORIAL' | 'CUSTOMIZE';
 
 export type GameMode = 'arcade' | 'story';
 
@@ -13,10 +13,4 @@ export interface GameSettings {
   enemyHitVolume: number;
   itemVolume: number;
   notifications: boolean;
-}
-
-export interface PlayerStats {
-  highScore: number;
-  dailyChallengeCompleted: boolean;
-  lastPlayed: number;
 }

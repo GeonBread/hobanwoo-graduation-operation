@@ -39,8 +39,7 @@
   text-align: center;
 }
 
-.hobanwooGameOverScoreLabel,
-.hobanwooGameOverSmallLabel {
+.hobanwooGameOverScoreLabel {
   color: #4d6386;
   font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
   font-size: clamp(9px, 1.45vw, 12px);
@@ -57,136 +56,6 @@
   line-height: 1;
   letter-spacing: 0.035em;
   text-shadow: 0 3px 0 rgba(230, 36, 48, 0.16);
-}
-
-.hobanwooGameOverNicknameCard {
-  margin-top: 5.5%;
-  border: 3px solid #0a1d43;
-  border-radius: 15px;
-  padding: 3.4% 4%;
-  background: rgba(255, 255, 255, 0.58);
-  text-align: center;
-  box-shadow: inset 0 0 0 2px rgba(230, 36, 48, 0.18);
-}
-
-.hobanwooGameOverNickname {
-  margin-top: 1.5%;
-  overflow: hidden;
-  color: #0a1d43;
-  font-size: clamp(16px, 4.4vw, 24px);
-  font-weight: 1000;
-  letter-spacing: 0.08em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hobanwooGameOverNewRecord {
-  margin-top: 3.2%;
-  border-radius: 999px;
-  background: rgba(230, 36, 48, 0.11);
-  color: #b51e2e;
-  padding: 2.3% 3%;
-  text-align: center;
-  font-size: clamp(10px, 2.2vw, 12px);
-  font-weight: 900;
-}
-
-.hobanwooGameOverUploadButton {
-  min-height: 42px;
-  margin-top: 2.5%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 3px solid #0a1d43;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #173d6c, #0d294f);
-  color: #fff8e9;
-  font-size: clamp(10px, 2.3vw, 12px);
-  font-weight: 1000;
-  cursor: pointer;
-  transition: transform 120ms ease, filter 120ms ease;
-}
-
-.hobanwooGameOverUploadButton:hover:not(:disabled) {
-  transform: translateY(-2px) scale(1.01);
-  filter: brightness(1.05);
-}
-
-.hobanwooGameOverUploadButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.58;
-  filter: grayscale(0.75);
-}
-
-.hobanwooGameOverStatusArea {
-  min-height: 18%;
-  margin-top: 3.3%;
-}
-
-.hobanwooGameOverMessage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 22px;
-  text-align: center;
-  font-size: clamp(9px, 2vw, 11px);
-  font-weight: 900;
-}
-
-.hobanwooGameOverMessage.is-success {
-  color: #047857;
-}
-
-.hobanwooGameOverMessage.is-error {
-  color: #be123c;
-}
-
-.hobanwooGameOverStatusGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 2.2%;
-}
-
-.hobanwooGameOverStatusBadge {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 2px solid rgba(10, 29, 67, 0.24);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.54);
-  color: #50617d;
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
-  font-size: clamp(8px, 1.75vw, 10px);
-  font-weight: 1000;
-}
-
-.hobanwooGameOverStatusBadge.status-done {
-  border-color: rgba(4, 120, 87, 0.55);
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
-}
-
-.hobanwooGameOverStatusBadge.status-error {
-  border-color: rgba(190, 24, 93, 0.48);
-  background: rgba(244, 63, 94, 0.1);
-  color: #be123c;
-}
-
-.hobanwooGameOverStatusBadge strong {
-  color: #b7791f;
-}
-
-.hobanwooGameOverOfflineNote {
-  margin-top: 1.8%;
-  color: #71809a;
-  text-align: center;
-  font-size: clamp(8px, 1.7vw, 10px);
-  font-weight: 800;
 }
 
 .hobanwooGameOverActionGrid {
@@ -229,13 +98,13 @@
 }
 
 .hobanwooGameOverImageButton:focus-visible,
-.hobanwooGameOverShareButton:focus-visible,
-.hobanwooGameOverUploadButton:focus-visible {
+.hobanwooGameOverShareButton:focus-visible {
   outline: 4px solid #f5bd3d;
   outline-offset: 3px;
 }
 
 .hobanwooGameOverShareButton {
+  grid-column: 1 / -1;
   min-height: clamp(42px, 8vw, 54px);
   display: inline-flex;
   align-items: center;
@@ -272,16 +141,6 @@
     padding-bottom: 6.8%;
   }
 
-  .hobanwooGameOverNicknameCard {
-    margin-top: 3.5%;
-    padding-top: 2.6%;
-    padding-bottom: 2.6%;
-  }
-
-  .hobanwooGameOverStatusArea {
-    min-height: 15%;
-    margin-top: 2.2%;
-  }
 }
 
 @media (max-width: 420px) {
@@ -301,8 +160,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hobanwooGameOverImageButton,
-  .hobanwooGameOverShareButton,
-  .hobanwooGameOverUploadButton {
+  .hobanwooGameOverShareButton {
     transition: none;
   }
 }

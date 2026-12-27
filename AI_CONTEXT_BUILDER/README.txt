@@ -33,7 +33,6 @@ ZIP metadata in __CHAT_CONTEXT__:
   AI_CONTEXT_MANIFEST.json     - summary of counts and policy
 
 [Improvements in v2.0]
-- Excludes supabase/.temp and other generated/temp directories.
 - Blocks .npmrc, .yarnrc.yml, .pypirc, .netrc and key filenames.
 - Does not follow folder symlinks / junctions outside the project.
 - Adds metadata for media files so changes and suspected duplicates can be reviewed.

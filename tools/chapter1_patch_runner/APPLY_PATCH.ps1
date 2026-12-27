@@ -85,7 +85,7 @@ function Assert-SafeRelativePath([string]$Path) {
 
 function Test-AutoIncludedPath([string]$Path) {
     $normalized = Normalize-RelativePath $Path
-    if ($normalized -match '^(src|public|docs|supabase)/') { return $true }
+    if ($normalized -match '^(src|public|docs)/') { return $true }
 
     $fileName = [System.IO.Path]::GetFileName($normalized)
     $directoryName = [System.IO.Path]::GetDirectoryName($normalized)
@@ -293,8 +293,8 @@ function Test-PatchRootMarker([string]$CandidatePath) {
     if (Test-Path -LiteralPath (Join-Path $CandidatePath 'PATCH_DELETE.txt') -PathType Leaf) { return $true }
 
     # Full project ZIPs and partial ZIPs both qualify when project-relative roots
-    # such as src/, public/, docs/, or supabase/ are preserved.
-    foreach ($directoryName in @('src', 'public', 'docs', 'supabase')) {
+    # such as src/, public/, or docs/ are preserved.
+    foreach ($directoryName in @('src', 'public', 'docs')) {
         if (Test-Path -LiteralPath (Join-Path $CandidatePath $directoryName) -PathType Container) {
             return $true
         }
@@ -317,7 +317,6 @@ function Get-PatchRootScore([string]$CandidatePath) {
     if (Test-Path -LiteralPath (Join-Path $CandidatePath 'src') -PathType Container) { $score += 5000 }
     if (Test-Path -LiteralPath (Join-Path $CandidatePath 'public') -PathType Container) { $score += 3000 }
     if (Test-Path -LiteralPath (Join-Path $CandidatePath 'docs') -PathType Container) { $score += 500 }
-    if (Test-Path -LiteralPath (Join-Path $CandidatePath 'supabase') -PathType Container) { $score += 500 }
 
     $applicableCount = @(Get-ChildItem -LiteralPath $CandidatePath -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
         $relative = Normalize-RelativePath $_.FullName.Substring($CandidatePath.Length).TrimStart('\', '/')
@@ -377,7 +376,7 @@ function Find-PatchRoot([string]$ExtractRoot) {
         ForEach-Object { $_.FullName.Substring($ExtractRoot.Length).TrimStart('\', '/') } |
         ForEach-Object { Write-Host "  $_" }
 
-    throw "Could not identify the patch root. Preserve project-relative paths such as src/, public/, docs/, supabase/, supported root files, PATCH_MANIFEST.json, or PATCH_DELETE.txt."
+    throw "Could not identify the patch root. Preserve project-relative paths such as src/, public/, docs/, supported root files, PATCH_MANIFEST.json, or PATCH_DELETE.txt."
 }
 
 function Restore-AppliedPatch {

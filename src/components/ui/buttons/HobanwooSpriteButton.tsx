@@ -6,9 +6,6 @@ type ButtonState = "normal" | "hover" | "pressed" | "disabled" | "selected";
 
 export type HobanwooButtonVariant =
   | "gameStart"
-  | "leaderboardLocal"
-  | "leaderboardOnline"
-  | "refresh"
   | "back"
   | "confirm"
   | "cancel";
@@ -47,21 +44,6 @@ const variantMap: Record<HobanwooButtonVariant, VariantMeta> = {
     label: "게임 시작",
     size: "start",
     normal: "game-start.png",
-  },
-  leaderboardLocal: {
-    label: "로컬 랭킹",
-    size: "wide",
-    normal: "local.png",
-  },
-  leaderboardOnline: {
-    label: "온라인 랭킹",
-    size: "wide",
-    normal: "online.png",
-  },
-  refresh: {
-    label: "새로고침",
-    size: "wide",
-    normal: "refresh.png",
   },
   back: {
     label: "돌아가기",

@@ -3356,18 +3356,21 @@ function render(){syncAttackDisabledStatus073(false);ctx.save();if(chapter2Death
 
 let last=performance.now();function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(!paused)update(dt);render();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 
+function waveKey(e){return /^Key[WASD]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key;}
+function clearWaveKeys(){for(const k of Object.keys(keys))keys[k]=false;}
+addEventListener('blur',clearWaveKeys);
 addEventListener('keydown',e=>{
  if(EMBEDDED&&e.code==='Escape'&&!e.repeat){e.preventDefault();emitWave('escape-request',{waveIndex});return;}
- keys[e.key]=true;
+ keys[waveKey(e)]=true;
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','Shift','b','B','x','X'].includes(e.key))e.preventDefault();
  if(EMBEDDED&&!paused&&!e.repeat&&(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyB'||e.code==='KeyX'))triggerSmartBomb();
 });
-addEventListener('keyup',e=>keys[e.key]=false);
+addEventListener('keyup',e=>keys[waveKey(e)]=false);
 addEventListener('message',e=>{
  if(e.origin!==location.origin)return;
  const m=e.data||{};if(m.channel!=='sky-strike-chapter3-wave-host')return;
  if(m.type==='request-ready'){emitWave('ready',{waveIndex,totalWaves:waves.length});}
- if(m.type==='set-paused'){paused=!!m.detail?.paused;for(const k of Object.keys(keys))keys[k]=false;emitWave('pause-state',{paused});}
+ if(m.type==='set-paused'){paused=!!m.detail?.paused;clearWaveKeys();emitWave('pause-state',{paused});}
 });
 const waveList=document.getElementById('waveList'),legend=document.getElementById('legend');
 function renderWaveButtons(){waveList.innerHTML='';waves.forEach((w,i)=>{const b=document.createElement('button');b.className='waveBtn'+(w.viewShift?' viewShift':'')+(i===waveIndex?' active':'');b.innerHTML=`<b>${w.title}</b><span>${w.desc}</span>`;b.onclick=()=>startWave(i);waveList.appendChild(b);});}

@@ -1,12 +1,10 @@
 import React, { Fragment, useEffect, useRef, useState } from "react";
-import { HelpCircle, Keyboard, Palette, Smartphone, Trophy, User } from "lucide-react";
+import { Keyboard, Smartphone } from "lucide-react";
 import { useAppStore } from "./store";
 import { GameEngine, GameInput } from "./game/engine";
 import { sfx } from "./game/AudioSystem";
-import { GameMode, GameState, ShipColor, ShipStyle } from "./types";
+import { GameMode, ShipColor, ShipStyle } from "./types";
 import { GameOverPanel } from "./components/GameOverPanel";
-import { LeaderboardPanel } from "./components/LeaderboardPanel";
-import { createLocalRunSession, sanitizePlayerName } from "./services/leaderboard";
 import { HobanwooMainMenu } from "./components/ui/buttons/HobanwooMainMenu";
 import { HobanwooShipSelectPanel } from "./components/ui/buttons/HobanwooShipSelectPanel";
 import {
@@ -141,7 +139,11 @@ function GameCanvas({
   const isPausedRef = useRef(false);
   const showExitConfirmRef = useRef(false);
   const bossPointerConsumedRef = useRef(false);
-  const runSessionRef = useRef(createLocalRunSession());
+  const resetInput = () => {
+    bossPointerConsumedRef.current = false;
+    inputRef.current = { up: false, down: false, left: false, right: false, fire: false, useBomb: false };
+    if (engineRef.current) engineRef.current.input = inputRef.current;
+  };
   const runStartedAtRef = useRef(Date.now());
   const externallyActiveRef = useRef(active);
   const waveCompleteCallbackRef = useRef(onChapter1WaveComplete);
@@ -164,7 +166,7 @@ function GameCanvas({
   const visualReadyNotifiedRef = useRef(false);
   const playerPositionCallbackRef = useRef(onPlayerScreenPositionChange);
 
-  const { setGameState, setScore, shipColor, updateStats, setLastRun, score } = useAppStore();
+  const { setGameState, setScore, shipColor, score } = useAppStore();
   const [hp, setHp] = useState(MAX_HP);
   const [bombs, setBombs] = useState(3);
   const [stage, setStage] = useState(1);
@@ -195,10 +197,7 @@ function GameCanvas({
     inputEnabledRef.current = inputEnabled;
     visualReadyCallbackRef.current = onVisualReady;
     playerPositionCallbackRef.current = onPlayerScreenPositionChange;
-    if (!inputEnabled) {
-      inputRef.current = { up: false, down: false, left: false, right: false, fire: false, useBomb: false };
-      if (engineRef.current) engineRef.current.input = inputRef.current;
-    }
+    if (!active || !inputEnabled) resetInput();
     if (engineRef.current) {
       engineRef.current.paused = isPausedRef.current || !active;
       engineRef.current.simulationEnabled = simulationEnabled;
@@ -215,6 +214,7 @@ function GameCanvas({
 
   useEffect(() => {
     isPausedRef.current = isPaused;
+    if (isPaused) resetInput();
     if (engineRef.current) engineRef.current.paused = isPaused || !externallyActiveRef.current;
     if (isPaused || !externallyActiveRef.current) sfx.pauseAll();
     else sfx.resumeAll();
@@ -251,10 +251,7 @@ function GameCanvas({
     engine.paused = isPausedRef.current || !externallyActiveRef.current;
     engine.simulationEnabled = simulationEnabled;
 
-    const localRunSession = createLocalRunSession();
-    runSessionRef.current = localRunSession;
-    runStartedAtRef.current = localRunSession.startedAt;
-    setLastRun(null);
+    runStartedAtRef.current = Date.now();
 
     let storyCombatFailureReported = false;
     const reportStoryCombatFailure = (): boolean => {
@@ -290,7 +287,6 @@ function GameCanvas({
     engine.onGameOver = (finalScore) => {
       const finishedAt = Date.now();
       if (isStoryMode) {
-        setLastRun(null);
         setScore(0);
         if (reportStoryCombatFailure()) return;
         onStoryResult({
@@ -302,22 +298,8 @@ function GameCanvas({
         return;
       }
 
-      const currentStats = useAppStore.getState().stats;
-      const isNewHighScore = finalScore > currentStats.highScore;
-      setLastRun({
-        score: finalScore,
-        stage: engine.stage,
-        shipColor,
-        durationMs: finishedAt - runStartedAtRef.current,
-        finishedAt,
-        runSession: runSessionRef.current,
-        isNewHighScore,
-      });
+      setScore(finalScore);
       setGameState("GAME_OVER");
-      updateStats({
-        highScore: Math.max(currentStats.highScore, finalScore),
-        lastPlayed: Date.now(),
-      });
     };
     engine.onCutsceneChange = chapter1BossOnly ? undefined : setIsBossCutscene;
     engine.onBombsChanged = setBombs;
@@ -387,6 +369,7 @@ function GameCanvas({
     }, 100);
 
     engine.start(shipColor, mode, shipStyle);
+    resetInput();
     if (isStoryCombatCanvas) {
       // 스토리 전투 모두 챕터 1에서 사용하던 실제 플레이어 성장/무기 시스템을 그대로 사용한다.
       engine.player.powerLevel = Math.max(1, Math.min(5, Math.floor(chapter1StartingPowerLevel)));
@@ -491,6 +474,7 @@ function GameCanvas({
       if (event.code === "Escape") {
         if (isStoryCombatCanvas && (!externallyActiveRef.current || !inputEnabledRef.current)) return;
         event.preventDefault();
+        if (event.repeat) return;
         if (showExitConfirmRef.current) {
           setShowExitConfirm(false);
           return;
@@ -501,7 +485,7 @@ function GameCanvas({
       if (event.code === "Space") event.preventDefault();
       if (isPausedRef.current || !externallyActiveRef.current || !inputEnabledRef.current) return;
 
-      if (/^[0-9]$/.test(event.key) && engineRef.current?.handleChapter1BossDigit(Number(event.key))) {
+      if (!event.repeat && /^[0-9]$/.test(event.key) && engineRef.current?.handleChapter1BossDigit(Number(event.key))) {
         event.preventDefault();
         return;
       }
@@ -511,7 +495,8 @@ function GameCanvas({
       if (event.code === "ArrowLeft" || event.code === "KeyA") inputRef.current.left = true;
       if (event.code === "ArrowRight" || event.code === "KeyD") inputRef.current.right = true;
       if (event.code === "Space") inputRef.current.fire = true;
-      if (event.code === "ShiftLeft" || event.code === "ShiftRight" || event.code === "KeyB" || event.code === "KeyX") inputRef.current.useBomb = true;
+      // The engine consumes a bomb once on its next update, even after a quick key release.
+      if (!event.repeat && (event.code === "ShiftLeft" || event.code === "ShiftRight" || event.code === "KeyB" || event.code === "KeyX")) inputRef.current.useBomb = true;
       if (engineRef.current) engineRef.current.input = inputRef.current;
     };
 
@@ -523,13 +508,14 @@ function GameCanvas({
       if (event.code === "ArrowLeft" || event.code === "KeyA") inputRef.current.left = false;
       if (event.code === "ArrowRight" || event.code === "KeyD") inputRef.current.right = false;
       if (event.code === "Space") inputRef.current.fire = false;
-      if (event.code === "ShiftLeft" || event.code === "ShiftRight" || event.code === "KeyB" || event.code === "KeyX") inputRef.current.useBomb = false;
       if (engineRef.current) engineRef.current.input = inputRef.current;
     };
 
+    window.addEventListener("blur", resetInput);
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
     return () => {
+      window.removeEventListener("blur", resetInput);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
@@ -545,7 +531,6 @@ function GameCanvas({
       || engineRef.current.handleChapter1BossPointer(canvasX, canvasY);
     if (bossPointerConsumedRef.current) {
       event.preventDefault();
-      inputRef.current.fire = false;
       return;
     }
     inputRef.current.fire = true;
@@ -554,10 +539,6 @@ function GameCanvas({
   const handleTouchEnd = () => {
     bossPointerConsumedRef.current = false;
     inputRef.current.fire = false;
-    inputRef.current.left = false;
-    inputRef.current.right = false;
-    inputRef.current.up = false;
-    inputRef.current.down = false;
   };
 
   const handleTouchMove = (event: React.TouchEvent) => {
@@ -577,7 +558,6 @@ function GameCanvas({
     const canvasY = (event.clientY - rect.top) * (canvasRef.current.height / Math.max(1, rect.height));
     if (engineRef.current.handleChapter2BossPointer(canvasX, canvasY) || engineRef.current.handleChapter1BossPointer(canvasX, canvasY)) {
       event.preventDefault();
-      inputRef.current.fire = false;
     }
   };
 
@@ -616,6 +596,7 @@ function GameCanvas({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
       />
 
       {!chapter1BossIntroActive && <div className="absolute top-0 left-0 w-full pt-4 pl-5 pr-8 flex justify-between items-start pointer-events-none z-10 bg-gradient-to-b from-slate-950/80 to-transparent">
@@ -1556,16 +1537,6 @@ function OptionSlider({
   );
 }
 
-function getSavedPlayerName(): string {
-  if (typeof localStorage === "undefined") return "ACE";
-  return sanitizePlayerName(localStorage.getItem("retro_shooter_player_name") || "ACE");
-}
-
-function savePlayerName(name: string): void {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem("retro_shooter_player_name", sanitizePlayerName(name));
-}
-
 function StoryChapterSelector({
   progress,
   onSelect,
@@ -1777,11 +1748,9 @@ function getOrCreatePlayerId(): string {
 }
 
 export default function App() {
-  const { gameState, setGameState, stats, settings, updateSettings, shipColor, setShipColor, shipStyle, setShipStyle } = useAppStore();
-  const [leaderboardReturnState, setLeaderboardReturnState] = useState<GameState>("MENU");
+  const { gameState, setGameState, settings, updateSettings, shipColor, setShipColor, shipStyle, setShipStyle } = useAppStore();
   const [showOptions, setShowOptions] = useState(false);
   const [showProductionInfo, setShowProductionInfo] = useState(false);
-  const [playerName, setPlayerName] = useState(() => getSavedPlayerName());
   const [playerId] = useState(() => getOrCreatePlayerId());
   const [storyResult, setStoryResult] = useState<StoryResult | null>(null);
   const [storyProgress, setStoryProgress] = useState<StoryProgress>(() => loadStoryProgress());
@@ -1797,13 +1766,6 @@ export default function App() {
     sfx.setVolumes(settings.bgmVolume, settings.sfxVolume);
     sfx.setCategoryVolumes(settings.playerShootVolume, settings.enemyHitVolume, settings.itemVolume);
   }, [settings]);
-
-  const handleStartGame = () => {
-    const normalizedName = sanitizePlayerName(playerName);
-    setPlayerName(normalizedName);
-    savePlayerName(normalizedName);
-    useAppStore.setState({ gameMode: "arcade", gameState: "PLAYING" });
-  };
 
   const handleStartStoryChapter = (chapter: StoryChapter) => {
     const latestProgress = loadStoryProgress();
@@ -1823,14 +1785,14 @@ export default function App() {
   };
 
   const handleShare = async () => {
-    const text = `호반우의 졸업 대작전에서 ${stats.highScore}점을 기록했습니다.`;
+    const text = "호반우의 졸업 대작전";
     if (navigator.share) {
       try {
         await navigator.share({ title: "호반우의 졸업 대작전", text, url: window.location.href });
       } catch {}
     } else {
-      await navigator.clipboard.writeText(text);
-      alert("공유 문구를 복사했습니다.");
+      await navigator.clipboard.writeText(window.location.href);
+      alert("게임 링크를 복사했습니다.");
     }
   };
 
@@ -1942,7 +1904,7 @@ export default function App() {
     );
   }
 
-  if (gameState === "MENU" || gameState === "LEADERBOARD") {
+  if (gameState === "MENU") {
     const menuInteractive = gameState === "MENU";
 
     return (
@@ -2156,12 +2118,6 @@ export default function App() {
           />
         )}
 
-        {gameState === "LEADERBOARD" && (
-          <div className="hobanwooLeaderboardOverlay">
-            <LeaderboardPanel onBack={() => setGameState(leaderboardReturnState)} />
-          </div>
-        )}
-
         {menuInteractive && showStoryChapterSelect && (
           <StoryChapterSelector
             progress={storyProgress}
@@ -2184,14 +2140,7 @@ export default function App() {
 
 
         {gameState === "GAME_OVER" && (
-          <GameOverPanel
-            onShare={handleShare}
-            onLeaderboard={() => {
-              setMainMenuOpen(true);
-              setLeaderboardReturnState("GAME_OVER");
-              setGameState("LEADERBOARD");
-            }}
-          />
+          <GameOverPanel onShare={handleShare} />
         )}
 
         {gameState === "STORY_RESULT" && (
@@ -2202,53 +2151,6 @@ export default function App() {
             onMenu={() => setGameState("MENU")}
             onContinueNext={() => handleStartStoryChapter(selectedStoryChapter === 1 ? 2 : 3)}
           />
-        )}
-
-        {gameState === "PROFILE" && (
-          <div className="w-full flex flex-col items-center">
-            <h2 className="text-3xl font-black text-white font-mono mb-2">PROFILE</h2>
-            <p className="text-xs text-slate-400 font-semibold mb-6 text-center">랭킹에 사용할 호출명을 따로 관리합니다.</p>
-
-            <div className="w-full mb-5">
-              <label className="block text-[10px] font-mono font-black text-slate-500 uppercase tracking-widest mb-2">
-                Nickname
-              </label>
-              <input
-                value={playerName}
-                onChange={(event) => setPlayerName(event.target.value)}
-                maxLength={16}
-                className="w-full h-12 bg-slate-950 border border-slate-800 focus:border-cyan-400 outline-none rounded-lg px-4 font-mono text-slate-100 text-center uppercase tracking-wider"
-              />
-            </div>
-
-            <div className="w-full mb-6 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
-              <div className="text-[10px] font-mono font-black text-slate-500 uppercase tracking-widest mb-1">Player ID</div>
-              <div className="break-all font-mono text-xs font-bold text-emerald-300">{playerId}</div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                onClick={() => {
-                  const normalizedName = sanitizePlayerName(playerName);
-                  setPlayerName(normalizedName);
-                  savePlayerName(normalizedName);
-                  setGameState("MENU");
-                }}
-                className="px-5 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg font-mono transition-all duration-200"
-              >
-                저장
-              </button>
-              <button
-                onClick={() => {
-                  setPlayerName(getSavedPlayerName());
-                  setGameState("MENU");
-                }}
-                className="px-5 py-3.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white font-bold rounded-lg font-mono transition-all duration-200"
-              >
-                돌아가기
-              </button>
-            </div>
-          </div>
         )}
 
         {gameState === "CUSTOMIZE" && (
@@ -2262,6 +2164,7 @@ export default function App() {
                 { id: "red", label: "레드", core: "#ef4444" },
                 { id: "green", label: "그린", core: "#10b981" },
                 { id: "yellow", label: "옐로", core: "#fbbf24" },
+                { id: "vanguard", label: "Vanguard", core: "#a855f7" },
               ] as const).map((color) => (
                 <button
                   key={color.id}
@@ -2272,22 +2175,6 @@ export default function App() {
                   <span className="text-xs font-mono font-bold text-slate-300">{color.label}</span>
                 </button>
               ))}
-            </div>
-
-            <div className="w-full border-t border-slate-850 pt-5 mb-8 text-center">
-              {stats.highScore >= 100000 ? (
-                <button
-                  onClick={() => setShipColor("vanguard")}
-                  className={`w-full p-4 rounded-xl flex items-center justify-between border-[3px] transition-all duration-300 ${shipColor === "vanguard" ? "border-purple-500 bg-slate-950 scale-102 shadow-[0_0_20px_rgba(168,85,247,0.35)]" : "border-slate-800 bg-slate-950/40 opacity-80 hover:opacity-100"}`}
-                >
-                  <span className="text-sm font-black font-mono text-purple-100">Vanguard</span>
-                  <span className="text-[10px] text-purple-300 font-bold">해금 완료</span>
-                </button>
-              ) : (
-                <div className="w-full p-4 rounded-xl border border-dashed border-slate-800 bg-slate-950/30 text-slate-500 text-xs font-mono">
-                  Vanguard: 최고 점수 100,000 필요
-                </div>
-              )}
             </div>
 
             <button onClick={() => setGameState("MENU")} className="px-8 py-3.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white font-bold rounded-xl font-mono w-full transition-all duration-200">

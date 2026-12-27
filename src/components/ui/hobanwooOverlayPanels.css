@@ -70,24 +70,6 @@
   color: #0a1c3a !important;
 }
 
-/* 랭킹 화면은 메인 캠퍼스 배경 위에 패널만 겹쳐 보이도록 한다. */
-.hobanwooLeaderboardOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  padding: 8px;
-  background: rgba(3, 12, 29, 0.08);
-}
-
-.hobanwooLeaderboardOverlay .hobanwooLeaderboardRoot {
-  max-height: 100%;
-  overflow: hidden;
-}
-
-
 /* FIX19 · ESC 일시정지/메인화면 확인창을 챕터 알림창과 동일한 게임 HUD 스타일로 통일한다. */
 .chapterGamePauseOverlay {
   position: absolute;
